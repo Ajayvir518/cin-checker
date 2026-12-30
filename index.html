@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f5f9">
+  <meta name="description" content="Bulk format checker for Indian CIN and LLPIN identifiers. Validates structure only; does not check live MCA records.">
+  <title>CIN &amp; LLPIN Bulk Checker</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f1f5f9;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --ink: #17212f;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #a16207;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --accent: #176b45;
+      --accent-dark: #105437;
+      --accent-soft: #e8f5ed;
+      --shadow: 0 12px 30px rgba(15, 23, 42, .045), 0 1px 2px rgba(15, 23, 42, .035);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid rgba(22, 113, 69, .24);
+      outline-offset: 2px;
+    }
+    a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: var(--accent-dark); }
+
+    .shell { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar { padding: 22px 0 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 760; letter-spacing: -.025em; }
+    .brand-mark {
+      width: 34px; height: 34px; display: inline-grid; place-items: center;
+      border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 800;
+      box-shadow: 0 4px 10px rgba(23, 107, 69, .18);
+    }
+    .brand-name { font-size: 15px; }
+    .brand-sub { margin-left: 3px; color: #94a3b8; font-size: 12px; font-weight: 550; letter-spacing: 0; }
+
+    .hero { padding: 26px 0 24px; }
+    .eyebrow { display: inline-flex; gap: 7px; align-items: center; color: var(--accent); font-weight: 750; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: #22a06b; box-shadow: 0 0 0 4px #dcfce7; }
+    h1 { margin: 10px 0 8px; font-size: clamp(28px, 4vw, 39px); letter-spacing: -.055em; line-height: 1.1; font-weight: 780; }
+    .hero-copy { max-width: 710px; margin: 0; color: var(--muted); font-size: 15px; }
+    .format-note {
+      display: flex; align-items: flex-start; gap: 10px; margin-top: 19px; padding: 12px 14px;
+      background: #f8fffb; border: 1px solid #cde9d6; border-radius: 11px; color: #315b43; font-size: 12px;
+    }
+    .format-note strong { color: #1f5135; }
+    .note-icon { flex: 0 0 auto; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); font-weight: 800; }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(270px, .72fr); gap: 18px; align-items: stretch; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .input-panel { padding: 21px; }
+    .panel-heading { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 15px; }
+    .panel-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
+    .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .step-tag { white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 5px 9px; color: #64748b; font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+    textarea {
+      width: 100%; min-height: 226px; resize: vertical; display: block; padding: 14px 15px;
+      border: 1px solid var(--line-strong); border-radius: 11px; background: #fbfdff; color: var(--ink);
+      font: 12px/1.8 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      tab-size: 2;
+    }
+    textarea::placeholder { color: #94a3b8; opacity: 1; }
+    textarea:focus { outline: 0; border-color: #6db28b; box-shadow: 0 0 0 3px rgba(22, 113, 69, .09); background: #fff; }
+    .input-hint { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; color: #94a3b8; font-size: 11px; }
+    .empty-input-notice { display: flex; align-items: flex-start; gap: 9px; margin-top: 11px; padding: 11px 13px; border: 1px solid #f2d28d; border-radius: 10px; background: #fffbeb; color: #854d0e; font-size: 12px; font-weight: 650; }
+    .empty-input-notice::before { content: "!"; flex: 0 0 auto; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fef3c7; color: #a16207; font-size: 11px; font-weight: 850; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+    .btn {
+      display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 39px;
+      padding: 9px 14px; border: 1px solid transparent; border-radius: 9px; font-weight: 700; font-size: 12px;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 3px 7px rgba(23, 107, 69, .13); }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-secondary { background: #fff; color: #334155; border-color: var(--line-strong); }
+    .btn-secondary:hover { background: var(--surface-muted); border-color: #a8b5c5; }
+    .btn-quiet { color: #64748b; background: transparent; border-color: transparent; }
+    .btn-quiet:hover { background: var(--surface-muted); color: var(--ink); }
+    .btn:disabled { cursor: not-allowed; opacity: .45; box-shadow: none; }
+
+    .guide-panel { padding: 21px; background: linear-gradient(145deg, #fff 0%, #fbfefc 100%); }
+    .guide-panel h2 { margin: 0 0 5px; font-size: 16px; letter-spacing: -.025em; }
+    .guide-intro { color: var(--muted); font-size: 12px; margin: 0 0 15px; }
+    .guide-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .guide-list li { display: grid; grid-template-columns: 25px 1fr; gap: 10px; align-items: start; }
+    .guide-num { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 8px; background: #edf6f0; color: var(--accent); font-size: 10px; font-weight: 800; }
+    .guide-list strong { display: block; margin: 0 0 1px; font-size: 12px; }
+    .guide-list span { color: var(--muted); font-size: 11px; }
+    .guide-divider { height: 1px; background: var(--line); margin: 16px 0 13px; }
+    .sample-label { margin: 0 0 8px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #94a3b8; font-weight: 800; }
+    .sample-buttons { display: grid; gap: 8px; }
+    .sample-buttons .btn { width: 100%; justify-content: flex-start; min-height: 36px; }
+
+    .results-section { margin-top: 24px; padding-bottom: 35px; }
+    .results-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 0 0 12px; }
+    .results-title h2 { margin: 0; font-size: 19px; letter-spacing: -.035em; }
+    .results-title p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .result-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .filter-toggle { display: inline-flex; gap: 8px; align-items: center; color: #475569; font-size: 12px; font-weight: 650; cursor: pointer; user-select: none; }
+    .filter-toggle input { width: 15px; height: 15px; accent-color: var(--accent); margin: 0; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 11px; margin: 13px 0 14px; }
+    .stat { min-width: 0; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: 11px; }
+    .stat-button { display: block; width: 100%; color: inherit; text-align: left; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
+    .stat-button:hover { border-color: #b7cbbd; }
+    .stat-button[aria-pressed="true"] { border-color: #a8cdb5; box-shadow: inset 0 0 0 1px #dceee2; }
+    .stat-button:active { transform: translateY(1px); }
+    .stat-label { display: block; color: #94a3b8; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; }
+    .stat-value { display: block; margin-top: 3px; font-size: 22px; line-height: 1.15; font-weight: 780; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+    .stat.valid .stat-value { color: var(--green); }
+    .stat.check .stat-value { color: var(--amber); }
+    .stat.invalid .stat-value { color: var(--red); }
+    .result-list { display: grid; gap: 10px; }
+    .result-card { padding: 15px 17px; background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 2px 7px rgba(15, 23, 42, .025); }
+    .result-top { display: flex; gap: 11px; justify-content: space-between; align-items: flex-start; }
+    .result-ident { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 11px; min-width: 0; }
+    .line-number { flex: 0 0 auto; padding: 3px 7px; border-radius: 6px; background: #f1f5f9; color: #64748b; font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .id-value { min-width: 0; overflow-wrap: anywhere; font: 700 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; letter-spacing: .015em; }
+    .id-meta { color: #94a3b8; font-size: 10px; margin-top: 2px; }
+    .status { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 5px 9px; font-size: 10px; font-weight: 800; letter-spacing: .015em; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status.valid { color: var(--green); background: var(--green-bg); }
+    .status.check { color: var(--amber); background: var(--amber-bg); }
+    .status.invalid { color: var(--red); background: var(--red-bg); }
+    .field-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 13px; }
+    .field { min-width: 0; padding: 9px 10px; border-radius: 8px; background: var(--surface-muted); }
+    .field-label { display: block; color: #94a3b8; font-size: 9px; letter-spacing: .075em; text-transform: uppercase; font-weight: 800; }
+    .field-value { display: block; margin-top: 3px; color: #334155; font-size: 11px; font-weight: 680; overflow-wrap: anywhere; }
+    .message-list { margin: 11px 0 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+    .message-list li { display: flex; gap: 7px; align-items: flex-start; color: #475569; font-size: 11px; }
+    .message-list li::before { content: ""; flex: 0 0 auto; width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; background: #94a3b8; }
+    .message-list li.error { color: #991b1b; }
+    .message-list li.error::before { background: #dc5555; }
+    .message-list li.warning { color: #854d0e; }
+    .message-list li.warning::before { background: #d49a24; }
+    .message-list li.info { color: #64748b; }
+    .empty-state { padding: 35px 20px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 13px; background: rgba(255,255,255,.66); color: var(--muted); }
+    .empty-icon { width: 38px; height: 38px; display: grid; place-items: center; margin: 0 auto 9px; border-radius: 12px; background: #e9f5ee; color: var(--accent); font-size: 18px; font-weight: 800; }
+    .empty-state strong { display: block; margin-bottom: 3px; color: #334155; font-size: 13px; }
+    .empty-state span { font-size: 11px; }
+    .after-results { margin-top: 12px; color: #94a3b8; font-size: 10px; text-align: right; }
+
+    .footer { padding: 0 0 84px; color: #94a3b8; font-size: 10px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 15px; border-top: 1px solid #e2e8f0; padding-top: 14px; }
+    .footer-links { display: flex; gap: 13px; flex-wrap: wrap; }
+    .footer a { color: #64748b; }
+    .back-to-top { position: fixed; right: max(18px, calc((100vw - 1160px) / 2)); bottom: 20px; z-index: 20; display: none; align-items: center; gap: 7px; padding: 10px 13px; border: 1px solid #cbd5e1; border-radius: 999px; background: rgba(255,255,255,.96); color: #334155; box-shadow: 0 8px 24px rgba(15,23,42,.12); font-size: 11px; font-weight: 750; backdrop-filter: blur(8px); }
+    .back-to-top.visible { display: inline-flex; }
+    .back-to-top:hover { border-color: #9fb6a6; background: #f8fffb; color: var(--accent-dark); }
+    .hidden { display: none !important; }
+
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: 1fr; }
+      .guide-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
+      .guide-panel h2, .guide-intro { grid-column: 1 / -1; }
+      .guide-divider { display: none; }
+      .sample-label { align-self: end; }
+      .sample-buttons { grid-column: 2; grid-row: 3 / span 2; }
+    }
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 24px, 560px); }
+      .topbar { padding-top: 15px; }
+      .hero { padding: 19px 0 17px; }
+      h1 { font-size: 29px; }
+      .hero-copy { font-size: 13px; }
+      .input-panel, .guide-panel { padding: 16px; }
+      textarea { min-height: 205px; }
+      .guide-panel { display: block; }
+      .guide-divider { display: block; }
+      .sample-buttons { display: flex; flex-wrap: wrap; }
+      .sample-buttons .btn { width: auto; flex: 1 1 180px; }
+      .results-header { align-items: flex-start; flex-direction: column; }
+      .result-actions { width: 100%; justify-content: flex-start; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat { padding: 10px 12px; }
+      .stat-value { font-size: 20px; }
+      .result-card { padding: 13px; }
+      .result-top { align-items: flex-start; }
+      .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .field { padding: 8px; }
+      .footer-inner { flex-direction: column; }
+      .after-results { text-align: left; }
+    }
+    @media (max-width: 390px) {
+      .button-row .btn { flex: 1 1 100%; }
+      .result-actions .btn { flex: 1 1 130px; }
+      .back-to-top { right: 12px; bottom: 12px; }
+      .result-top { flex-direction: column; }
+      .status { align-self: flex-start; }
+      .input-hint { flex-direction: column; gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar shell">
+    <a class="brand" href="#top" aria-label="CIN and LLPIN checker home">
+      <span class="brand-mark" aria-hidden="true">C</span>
+      <span class="brand-name">ClearCheck<span class="brand-sub"> / CIN + LLPIN</span></span>
+    </a>
+  </header>
+
+  <main id="top" class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> India entity identifiers</div>
+      <h1 id="page-title">CIN &amp; LLPIN bulk checker</h1>
+      <p class="hero-copy">Validate the structure of company and LLP identification numbers in seconds. Paste one identifier per line to decode the fields and spot common formatting mistakes.</p>
+      <div class="format-note" role="note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <div><strong>Format check only.</strong> This tool checks the identifier pattern and configured CIN / RoC code lists (not GSTIN state-code abbreviations). It does not connect to MCA, confirm that an entity exists, verify its current status, or establish legal validity.</div>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Bulk input and quick guide">
+      <div class="panel input-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Paste identifiers</h2>
+            <p>One CIN or LLPIN per line. Blank lines are ignored.</p>
+          </div>
+          <span class="step-tag">Step 01 / Input</span>
+        </div>
+        <label for="bulkInput" class="hidden">CIN and LLPIN identifiers, one per line</label>
+        <textarea id="bulkInput" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="U74140DL2020PTC123456&#10;U40100CT2003PLC015521&#10;ABC-1234&#10;&#10;Paste your list here…"></textarea>
+        <div class="input-hint"><span>Tip: quotes, spaces, trailing commas and lowercase letters are cleaned automatically. Press Ctrl / ⌘ + Enter to analyze.</span><span id="lineCount">0 non-blank lines</span></div>
+        <div id="emptyNotice" class="empty-input-notice hidden" role="alert">Paste at least one CIN or LLPIN before analyzing identifiers.</div>
+        <div class="button-row">
+          <button id="analyzeBtn" class="btn btn-primary" type="button"><span aria-hidden="true">⌕</span> Analyze identifiers</button>
+          <button id="clearBtn" class="btn btn-secondary" type="button">Clear input</button>
+        </div>
+      </div>
+
+      <aside class="panel guide-panel" aria-labelledby="guide-title">
+        <div>
+          <h2 id="guide-title">What gets checked?</h2>
+          <p class="guide-intro">The parser reads each line independently and keeps the original line number.</p>
+          <ol class="guide-list">
+            <li><span class="guide-num">01</span><div><strong>21-character CIN</strong><span>Listing flag, 5-digit NIC, state / RoC code, year, company type and 6-digit registration number.</span></div></li>
+            <li><span class="guide-num">02</span><div><strong>LLPIN</strong><span>Three letters plus four digits. Missing hyphens and long dashes are normalized.</span></div></li>
+            <li><span class="guide-num">03</span><div><strong>All issues at once</strong><span>Invalid segments, unusual combinations, duplicates and common ID mix-ups are reported.</span></div></li>
+          </ol>
+        </div>
+        <div>
+          <div class="guide-divider"></div>
+          <p class="sample-label">Try sample data</p>
+          <div class="sample-buttons">
+            <button id="validSamplesBtn" class="btn btn-secondary" type="button"><span aria-hidden="true">✓</span> Load Valid Samples</button>
+            <button id="trickySamplesBtn" class="btn btn-secondary" type="button"><span aria-hidden="true">⚑</span> Load Tricky Edge Cases</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="results-section" aria-labelledby="results-title">
+      <div class="results-header">
+        <div class="results-title">
+          <h2 id="results-title">Validation results</h2>
+          <p id="resultsSubtitle">Your decoded identifiers will appear here.</p>
+        </div>
+        <div class="result-actions">
+          <label class="filter-toggle" for="problemsOnly"><input type="checkbox" id="problemsOnly"> Show only problems</label>
+          <button id="exportBtn" class="btn btn-secondary" type="button" disabled><span aria-hidden="true">⇩</span> Export CSV</button>
+          <button id="copyValidBtn" class="btn btn-secondary" type="button" disabled><span aria-hidden="true">▣</span> Copy Valid IDs</button>
+        </div>
+      </div>
+
+      <div class="stats" aria-label="Validation summary and filters">
+        <button class="stat stat-button" type="button" data-filter="all" aria-pressed="true"><span class="stat-label">Processed</span><span id="statTotal" class="stat-value">0</span></button>
+        <button class="stat stat-button valid" type="button" data-filter="Valid" aria-pressed="false"><span class="stat-label">Valid</span><span id="statValid" class="stat-value">0</span></button>
+        <button class="stat stat-button check" type="button" data-filter="Check" aria-pressed="false"><span class="stat-label">Check</span><span id="statCheck" class="stat-value">0</span></button>
+        <button class="stat stat-button invalid" type="button" data-filter="Invalid" aria-pressed="false"><span class="stat-label">Invalid</span><span id="statInvalid" class="stat-value">0</span></button>
+      </div>
+
+      <div id="results" class="result-list" aria-live="polite" aria-relevant="additions text">
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">⌕</div>
+          <strong>Ready when you are</strong>
+          <span>Paste your CINs and LLPINs above, then select “Analyze identifiers”.</span>
+        </div>
+      </div>
+      <p id="resultsFootnote" class="after-results hidden">CSV export includes the rows currently shown.</p>
+    </section>
+  </main>
+
+  <footer class="footer shell">
+    <div class="footer-inner">
+      <span>Client-side only · No identifiers are uploaded or sent to a server.</span>
+      <span class="footer-links">
+        <a href="https://www.mca.gov.in/content/mca/global/en/contact-us/roc.html" target="_blank" rel="noopener noreferrer">MCA RoC directory</a>
+        <a href="https://www.mca.gov.in/" target="_blank" rel="noopener noreferrer">Ministry of Corporate Affairs</a>
+      </span>
+    </div>
+  </footer>
+
+  <button id="backToTop" class="back-to-top" type="button" aria-label="Back to top">↑ <span>Back to top</span></button>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const CURRENT_YEAR = new Date().getFullYear();
+
+      // The 36 current State / UT entries used by this CIN-specific dictionary.
+      // Historical CIN aliases and the newer RoC-office codes are listed separately below.
+      const STATE_CODES = {
+        AN: "Andaman and Nicobar Islands",
+        AP: "Andhra Pradesh",
+        AR: "Arunachal Pradesh",
+        AS: "Assam",
+        BR: "Bihar",
+        CH: "Chandigarh",
+        CT: "Chhattisgarh",
+        DN: "Dadra and Nagar Haveli and Daman and Diu",
+        DL: "Delhi",
+        GA: "Goa",
+        GJ: "Gujarat",
+        HR: "Haryana",
+        HP: "Himachal Pradesh",
+        JK: "Jammu and Kashmir",
+        JH: "Jharkhand",
+        KA: "Karnataka",
+        KL: "Kerala",
+        LD: "Lakshadweep",
+        LH: "Ladakh",
+        MP: "Madhya Pradesh",
+        MH: "Maharashtra",
+        MN: "Manipur",
+        ML: "Meghalaya",
+        MZ: "Mizoram",
+        NL: "Nagaland",
+        OR: "Odisha",
+        PB: "Punjab",
+        PY: "Puducherry",
+        RJ: "Rajasthan",
+        SK: "Sikkim",
+        TN: "Tamil Nadu",
+        TG: "Telangana",
+        TR: "Tripura",
+        UP: "Uttar Pradesh",
+        UT: "Uttarakhand",
+        WB: "West Bengal"
+      };
+
+      // Retained CIN aliases. These are accepted but called out in the decoded details.
+      const HISTORICAL_CODES = {
+        DD: { state: "Dadra and Nagar Haveli and Daman and Diu", label: "Legacy code for Daman and Diu" },
+        DH: { state: "Dadra and Nagar Haveli and Daman and Diu", label: "Legacy code for Dadra and Nagar Haveli" },
+        OD: { state: "Odisha", label: "Historical alternative to OR" },
+        TS: { state: "Telangana", label: "Historical alternative to TG" },
+        UR: { state: "Uttarakhand", label: "Historical alternative to UT" }
+      };
+
+      // Distinct RoC-office codes. DC/MR/ME/UW/WR are included for the 16-Feb-2026
+      // split-office rollout; PN and TZ identify Pune and Coimbatore respectively.
+      const ROC_CODES = {
+        DC: { state: "Delhi", office: "RoC Delhi-II", rollout2026: true },
+        MR: { state: "Maharashtra", office: "RoC Mumbai-II", rollout2026: true },
+        ME: { state: "Maharashtra", office: "RoC Nagpur", rollout2026: true },
+        UW: { state: "Uttar Pradesh", office: "RoC Uttar Pradesh-II (Noida)", rollout2026: true },
+        WR: { state: "West Bengal", office: "RoC Kolkata-II", rollout2026: true },
+        PN: { state: "Maharashtra", office: "RoC Pune", rollout2026: false },
+        TZ: { state: "Tamil Nadu", office: "RoC Coimbatore", rollout2026: false }
+      };
+
+      const COMPANY_TYPES = {
+        PTC: "Private limited company",
+        PLC: "Public limited company",
+        OPC: "One Person Company",
+        NPL: "Section 8 not-for-profit company",
+        GOI: "Central Government company",
+        SGC: "State Government company",
+        FTC: "Private subsidiary of a foreign company",
+        FLC: "Public company (FLC label varies by source)",
+        GAP: "General association public",
+        GAT: "General association private",
+        ULL: "Public unlimited-liability company",
+        ULT: "Private unlimited-liability company"
+      };
+
+      const LLP_NOT_ENCODED = "Not applicable / not encoded in LLPIN";
+      const input = document.getElementById("bulkInput");
+      const resultsEl = document.getElementById("results");
+      const problemsOnly = document.getElementById("problemsOnly");
+      const exportBtn = document.getElementById("exportBtn");
+      const copyValidBtn = document.getElementById("copyValidBtn");
+      const resultsFootnote = document.getElementById("resultsFootnote");
+      const emptyNotice = document.getElementById("emptyNotice");
+      const backToTop = document.getElementById("backToTop");
+      let allResults = [];
+      let activeFilter = "all";
+      let copyResetTimer = null;
+
+      const VALID_SAMPLES = [
+        "U74140DL2020PTC123456",
+        "U40100CT2003PLC015521",
+        "U65923UR1922PLC000234",
+        "U40101DN2022GOI005707",
+        "ABC-1234",
+        "XYZ1234"
+      ].join("\n");
+
+      const TRICKY_SAMPLES = [
+        "U74140CG2020PTC123456",
+        "U74140UK2020PTC123456",
+        "U74140DL2012OPC123456",
+        "L74140DL2020PTC123456",
+        "U74140DC2025PTC123456",
+        "U74140DL2020PVT123456",
+        "U74140DL2020PTC000000",
+        "U7414XDL20A0PVT00000X",
+        "XYZ-0000",
+        "ABCDE1234F",
+        "22AAAAA0000A1Z5",
+        "12345678",
+        "U74140DL2020PTC123456",
+        "U74140DL2020PTC123456",
+        "U74140DL2020PTC123456 U74140MH2020PTC123457"
+      ].join("\n");
+
+      function setText(element, text) {
+        element.textContent = text == null ? "" : String(text);
+      }
+
+      function cleanRawLine(raw) {
+        // Drop accidental quote characters, standardize Unicode dashes, and strip trailing commas.
+        const withoutQuotes = raw.replace(/["'`“”‘’]/g, "");
+        const dashNormalized = withoutQuotes.replace(/[–—−]/g, "-");
+        const noTrailingComma = dashNormalized.trim().replace(/(?:\s*,\s*)+$/, "").trim();
+        const compact = noTrailingComma.replace(/\s+/g, "").toUpperCase();
+        let normalized = compact;
+        let note = "";
+
+        // LLPIN separators are optional on input; output is always AAA-1234.
+        const llpCompact = compact.match(/^([A-Z]{3})-?(\d{4})$/);
+        if (llpCompact) normalized = `${llpCompact[1]}-${llpCompact[2]}`;
+
+        if (normalized !== raw.trim()) note = `Cleaned input to ${normalized || "(empty)"}.`;
+        return { normalized, note, cleaned: normalized !== raw.trim() };
+      }
+
+      function looksLikeIdentifierToken(token) {
+        const compact = token.replace(/[\s–—−]/g, "-").replace(/-/g, "").toUpperCase();
+        return (
+          /^[LU][A-Z0-9]{20}$/.test(compact) ||
+          /^[A-Z]{3}\d{4}$/.test(compact) ||
+          /^[A-Z]{5}\d{4}[A-Z]$/.test(compact) ||
+          /^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(compact) ||
+          /^\d{8}$/.test(compact)
+        );
+      }
+
+      function containsMultipleIdentifiers(raw) {
+        const noQuotes = raw.replace(/["'`“”‘’]/g, "").toUpperCase();
+        const chunks = noQuotes.split(/[\s,;|]+/).filter(Boolean);
+        const recognizable = chunks.filter(looksLikeIdentifierToken);
+        if (recognizable.length >= 2) return true;
+
+        // Also catch two concatenated IDs even where the separator was omitted.
+        const compact = noQuotes.replace(/[\s,;|–—−-]/g, "");
+        const cinMatches = compact.match(/[LU][A-Z0-9]{20}/g) || [];
+        const llpMatches = compact.match(/[A-Z]{3}\d{4}/g) || [];
+        return cinMatches.length >= 2 || llpMatches.length >= 2;
+      }
+
+      function makeField(label, value) {
+        return { label, value: value == null || value === "" ? "—" : String(value) };
+      }
+
+      function baseResult(lineNumber, raw) {
+        const cleaned = cleanRawLine(raw);
+        return {
+          lineNumber,
+          raw,
+          normalized: cleaned.normalized,
+          cleanedNote: cleaned.note,
+          cleaned: cleaned.cleaned,
+          kind: "Unclassified",
+          status: "Invalid",
+          fields: [
+            makeField("Entity type", "Unclassified"),
+            makeField("Listing status", "—"),
+            makeField("NIC industry code", "—"),
+            makeField("State / RoC", "—"),
+            makeField("Year", "—"),
+            makeField("Company type", "—"),
+            makeField("Registration no.", "—")
+          ],
+          errors: [],
+          warnings: [],
+          duplicate: false,
+          duplicateOf: null,
+          multipleIdentifiers: false,
+          showOriginal: false
+        };
+      }
+
+      function setField(result, label, value) {
+        const field = result.fields.find(item => item.label === label);
+        if (field) field.value = value == null || value === "" ? "—" : String(value);
+      }
+
+      function addError(result, message) { result.errors.push(message); }
+      function addWarning(result, message) { result.warnings.push(message); }
+
+      function identifySpecialInput(result) {
+        const value = result.normalized;
+        if (/^[A-Z]{5}\d{4}[A-Z]$/.test(value)) {
+          addError(result, "This looks like a PAN, not a CIN or LLPIN.");
+          return true;
+        }
+        if (/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(value)) {
+          addError(result, "This looks like a GSTIN, not a CIN or LLPIN.");
+          return true;
+        }
+        if (/^\d{8}$/.test(value)) {
+          addError(result, "This looks like an 8-digit DIN, not a CIN or LLPIN.");
+          return true;
+        }
+        return false;
+      }
+
+      function validateLLPIN(result, match) {
+        result.kind = "LLPIN";
+        setField(result, "Entity type", "Limited Liability Partnership");
+        setField(result, "Listing status", LLP_NOT_ENCODED);
+        setField(result, "State / RoC", LLP_NOT_ENCODED);
+        setField(result, "Year", LLP_NOT_ENCODED);
+        setField(result, "Company type", LLP_NOT_ENCODED);
+        setField(result, "Registration no.", match[2]);
+        if (match[2] === "0000") addError(result, "The LLPIN numeric suffix cannot be 0000.");
+      }
+
+      function validateCIN(result) {
+        const value = result.normalized;
+        result.kind = "CIN";
+        setField(result, "Entity type", "Company");
+
+        // 1st character: listing status.
+        const listing = value.slice(0, 1);
+        if (listing === "L" || listing === "U") {
+          setField(result, "Listing status", listing === "L" ? "Listed (L)" : "Unlisted (U)");
+        } else {
+          setField(result, "Listing status", `Invalid (${listing || "missing"})`);
+          addError(result, "Position 1 must be L (listed) or U (unlisted).");
+        }
+
+        // Characters 2–6: preserve the five-digit NIC code; deliberately do not translate it.
+        const nic = value.slice(1, 6);
+        if (/^\d{5}$/.test(nic)) setField(result, "NIC industry code", nic);
+        else addError(result, "Positions 2–6 must contain exactly five digits (NIC industry code). The code is not translated.");
+
+        // Characters 7–8: CIN state / RoC code, not GST state code.
+        const stateCode = value.slice(6, 8);
+        if (ROC_CODES[stateCode]) {
+          const roc = ROC_CODES[stateCode];
+          setField(result, "State / RoC", `${roc.state} · ${roc.office}`);
+          if (roc.rollout2026) setField(result, "Code note", "RoC code introduced for 16-Feb-2026 split");
+        } else if (STATE_CODES[stateCode]) {
+          setField(result, "State / RoC", STATE_CODES[stateCode]);
+        } else if (HISTORICAL_CODES[stateCode]) {
+          setField(result, "State / RoC", `${HISTORICAL_CODES[stateCode].state} · ${stateCode} (${HISTORICAL_CODES[stateCode].label})`);
+        } else if (stateCode === "CG") {
+          addError(result, "State / RoC code CG is not accepted by this CIN code list. Did you mean CT? (Chhattisgarh)");
+        } else if (stateCode === "UK") {
+          addError(result, "State / RoC code UK is not accepted by this CIN code list. Did you mean UT or UR? (Uttarakhand)");
+        } else if (stateCode === "LA") {
+          addError(result, "State / RoC code LA is not accepted by this CIN code list. Did you mean LH? (Ladakh)");
+        } else {
+          addError(result, `Positions 7–8 contain unknown State / RoC code “${stateCode || "(missing)"}”.`);
+        }
+
+        // Characters 9–12: incorporation year.
+        const yearText = value.slice(8, 12);
+        let year = null;
+        if (/^\d{4}$/.test(yearText)) {
+          year = Number(yearText);
+          setField(result, "Year", yearText);
+          if (year < 1850 || year > CURRENT_YEAR) {
+            addError(result, `Year of incorporation must be between 1850 and ${CURRENT_YEAR}.`);
+          }
+        } else {
+          setField(result, "Year", `Invalid (${yearText || "missing"})`);
+          addError(result, "Positions 9–12 must contain a four-digit incorporation year.");
+        }
+
+        // Characters 13–15: entity/company type.
+        const companyType = value.slice(12, 15);
+        if (COMPANY_TYPES[companyType]) {
+          setField(result, "Company type", `${companyType} · ${COMPANY_TYPES[companyType]}`);
+        } else if (companyType === "PVT") {
+          setField(result, "Company type", "Invalid (PVT)");
+          addError(result, "Company type PVT is not a CIN code. Did you mean PTC? (Private limited company)");
+        } else {
+          setField(result, "Company type", `Unknown (${companyType || "missing"})`);
+          addError(result, `Positions 13–15 contain unknown company type code “${companyType || "(missing)"}”.`);
+        }
+
+        // Characters 16–21: six-digit registration number.
+        const registration = value.slice(15, 21);
+        if (/^\d{6}$/.test(registration)) {
+          setField(result, "Registration no.", registration);
+          if (registration === "000000") addError(result, "The six-digit registration number cannot be 000000.");
+        } else {
+          setField(result, "Registration no.", `Invalid (${registration || "missing"})`);
+          addError(result, "Positions 16–21 must contain exactly six digits for the registration number.");
+        }
+
+        // Plausibility checks: these are warnings, not structural failures.
+        if (listing === "L" && (companyType === "PTC" || companyType === "OPC")) {
+          addWarning(result, `L (listed) with ${companyType} is unusual. Confirm the listing and company class against MCA records.`);
+        }
+        if (companyType === "OPC" && year !== null && year < 2013) {
+          addWarning(result, "OPC with a pre-2013 incorporation year is unusual; verify the source document and year.");
+        }
+        if (ROC_CODES[stateCode] && ROC_CODES[stateCode].rollout2026 && year !== null && year < 2026) {
+          addWarning(result, `${stateCode} is a 2026 split-office RoC code paired with a pre-2026 incorporation year. Confirm the CIN against MCA master data.`);
+        }
+      }
+
+      function validateLine(lineNumber, raw) {
+        const result = baseResult(lineNumber, raw);
+        const value = result.normalized;
+
+        if (containsMultipleIdentifiers(raw)) {
+          result.multipleIdentifiers = true;
+          result.showOriginal = true;
+          addError(result, "More than one identifier appears on this line. Put one CIN or LLPIN per line.");
+          return result;
+        }
+        if (identifySpecialInput(result)) {
+          result.showOriginal = true;
+          return result;
+        }
+
+        const llpMatch = value.match(/^([A-Z]{3})-(\d{4})$/) || value.match(/^([A-Z]{3})(\d{4})$/);
+        if (llpMatch) {
+          validateLLPIN(result, llpMatch);
+        } else if (value.length === 21) {
+          validateCIN(result);
+        } else if (/^[LU]/.test(value)) {
+          addError(result, `A CIN must contain exactly 21 characters; this line has ${value.length}. No character substitutions (O/0 or I/1) are guessed.`);
+        } else {
+          result.showOriginal = true;
+          addError(result, `Unrecognized identifier. Expected a 21-character CIN or a 3-letter + 4-digit LLPIN; received ${value.length} normalized characters.`);
+        }
+
+        if (result.errors.length) result.status = "Invalid";
+        else if (result.warnings.length) result.status = "Check";
+        else result.status = "Valid";
+        return result;
+      }
+
+      function analyseInput() {
+        const lines = input.value.split(/\r?\n/);
+        const parsed = [];
+        lines.forEach((raw, index) => {
+          // Skip blank lines (and lines consisting only of quotes, whitespace or commas).
+          if (!raw.trim() || raw.replace(/["'`“”‘’\s,]/g, "") === "") return;
+          parsed.push(validateLine(index + 1, raw));
+        });
+
+        if (!parsed.length) {
+          emptyNotice.classList.remove("hidden");
+          input.focus();
+          allResults = [];
+          activeFilter = "all";
+          problemsOnly.checked = false;
+          renderResults();
+          return;
+        }
+
+        emptyNotice.classList.add("hidden");
+
+        // Keep the first recognized CIN / LLPIN untouched. Only subsequent occurrences
+        // receive a duplicate warning that points back to the first input line.
+        const firstOccurrence = new Map();
+        parsed.forEach(item => {
+          if (!item.normalized || (item.kind !== "CIN" && item.kind !== "LLPIN")) return;
+          if (firstOccurrence.has(item.normalized)) {
+            item.duplicate = true;
+            item.duplicateOf = firstOccurrence.get(item.normalized);
+            addWarning(item, `Duplicate of Line ${item.duplicateOf}.`);
+            if (item.status !== "Invalid") item.status = "Check";
+          } else {
+            firstOccurrence.set(item.normalized, item.lineNumber);
+          }
+        });
+
+        activeFilter = "all";
+        problemsOnly.checked = false;
+        allResults = parsed;
+        renderResults();
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function renderCard(item) {
+        const card = el("article", "result-card");
+        const top = el("div", "result-top");
+        const identity = el("div", "result-ident");
+        identity.appendChild(el("span", "line-number", `Line ${item.lineNumber}`));
+        const codeBlock = el("div", "");
+        const displayValue = item.showOriginal ? (item.raw.trim() || "(empty input)") : (item.normalized || "(empty after cleanup)");
+        codeBlock.appendChild(el("div", "id-value", displayValue));
+        if (!item.showOriginal && item.cleanedNote) codeBlock.appendChild(el("div", "id-meta", `${item.raw.trim()} → ${item.normalized || "(empty)"} · cleaned`));
+        else if (item.multipleIdentifiers) codeBlock.appendChild(el("div", "id-meta", "Multiple identifiers detected · original input shown"));
+        else codeBlock.appendChild(el("div", "id-meta", item.kind));
+        identity.appendChild(codeBlock);
+        top.appendChild(identity);
+        top.appendChild(el("span", `status ${item.status.toLowerCase()}`, item.status));
+        card.appendChild(top);
+
+        const fields = el("div", "field-grid");
+        item.fields.forEach(field => {
+          const fieldEl = el("div", "field");
+          fieldEl.appendChild(el("span", "field-label", field.label));
+          fieldEl.appendChild(el("span", "field-value", field.value));
+          fields.appendChild(fieldEl);
+        });
+        card.appendChild(fields);
+
+        const messages = [...item.errors.map(message => ({ type: "error", message })), ...item.warnings.map(message => ({ type: "warning", message }))];
+        if (!messages.length) messages.push({ type: "info", message: item.kind === "LLPIN" ? "LLPIN structure is valid. Listing status, State, Year and Company type are not encoded in an LLPIN." : "No format issues found." });
+        const list = el("ul", "message-list");
+        messages.forEach(message => list.appendChild(el("li", message.type, message.message)));
+        card.appendChild(list);
+        return card;
+      }
+
+      function getVisibleResults() {
+        if (activeFilter === "problems") return allResults.filter(item => item.status !== "Valid");
+        if (activeFilter === "all") return allResults;
+        return allResults.filter(item => item.status === activeFilter);
+      }
+
+      function renderResults() {
+        const total = allResults.length;
+        const valid = allResults.filter(item => item.status === "Valid").length;
+        const check = allResults.filter(item => item.status === "Check").length;
+        const invalid = allResults.filter(item => item.status === "Invalid").length;
+        setText(document.getElementById("statTotal"), total);
+        setText(document.getElementById("statValid"), valid);
+        setText(document.getElementById("statCheck"), check);
+        setText(document.getElementById("statInvalid"), invalid);
+        setText(document.getElementById("resultsSubtitle"), total ? `${total} non-blank line${total === 1 ? "" : "s"} analyzed · original line numbers preserved` : "No identifiers found. Paste one identifier per line above.");
+
+        const visible = getVisibleResults();
+        document.querySelectorAll(".stat-button").forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.filter === activeFilter));
+        });
+        resultsEl.replaceChildren();
+        if (!total) {
+          const empty = el("div", "empty-state");
+          empty.appendChild(el("div", "empty-icon", "⌕"));
+          empty.appendChild(el("strong", "", "Ready when you are"));
+          empty.appendChild(el("span", "", "Paste your CINs and LLPINs above, then select “Analyze identifiers”."));
+          resultsEl.appendChild(empty);
+        } else if (!visible.length) {
+          const empty = el("div", "empty-state");
+          empty.appendChild(el("div", "empty-icon", "✓"));
+          empty.appendChild(el("strong", "", "No matching identifiers"));
+          empty.appendChild(el("span", "", "There are no rows in this filter. Choose another summary card to view more results."));
+          resultsEl.appendChild(empty);
+        } else {
+          visible.forEach(item => resultsEl.appendChild(renderCard(item)));
+        }
+        exportBtn.disabled = visible.length === 0;
+        copyValidBtn.disabled = !allResults.some(item => item.status === "Valid" && (item.kind === "CIN" || item.kind === "LLPIN"));
+        resultsFootnote.classList.toggle("hidden", total === 0);
+        if (total) setText(resultsFootnote, `Showing ${visible.length} of ${total} rows. CSV export includes the rows currently shown; Copy Valid IDs includes every Valid identifier in the batch.`);
+        updateBackToTopVisibility();
+      }
+
+      function csvCell(value) {
+        let text = value == null ? "" : String(value);
+        // Prevent spreadsheet formula execution when a CSV is opened in Excel / Sheets.
+        if (/^\s*[=+@\-]/.test(text)) text = "'" + text;
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+
+      function exportCSV() {
+        const visible = getVisibleResults();
+        if (!visible.length) return;
+        const headers = ["Original line number", "Original input", "Normalized identifier", "Identifier type", "Status", "Entity type", "Listing status", "NIC industry code", "State / RoC", "Year", "Company type", "Registration number", "Errors", "Warnings"];
+        const rows = visible.map(item => [
+          item.lineNumber,
+          item.raw,
+          item.normalized,
+          item.kind,
+          item.status,
+          item.fields.find(field => field.label === "Entity type")?.value || "",
+          item.fields.find(field => field.label === "Listing status")?.value || "",
+          item.fields.find(field => field.label === "NIC industry code")?.value || "",
+          item.fields.find(field => field.label === "State / RoC")?.value || "",
+          item.fields.find(field => field.label === "Year")?.value || "",
+          item.fields.find(field => field.label === "Company type")?.value || "",
+          item.fields.find(field => field.label === "Registration no.")?.value || "",
+          item.errors.join(" | "),
+          item.warnings.join(" | ")
+        ]);
+        const csv = [headers, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n");
+        const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        const date = new Date().toISOString().slice(0, 10);
+        anchor.download = `cin-llpin-check-${date}.csv`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      async function copyValidIDs() {
+        const identifiers = allResults
+          .filter(item => item.status === "Valid" && (item.kind === "CIN" || item.kind === "LLPIN"))
+          .map(item => item.normalized);
+        if (!identifiers.length) return;
+
+        const content = identifiers.join("\n");
+        let copied = false;
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard API unavailable");
+          await navigator.clipboard.writeText(content);
+          copied = true;
+        } catch (_) {
+          // Fallback for local file previews and browsers without the Clipboard API.
+          const temporary = document.createElement("textarea");
+          temporary.value = content;
+          temporary.setAttribute("readonly", "");
+          temporary.style.position = "fixed";
+          temporary.style.opacity = "0";
+          document.body.appendChild(temporary);
+          temporary.select();
+          try { copied = document.execCommand("copy"); } catch (_) { copied = false; }
+          temporary.remove();
+        }
+
+        if (copyResetTimer) clearTimeout(copyResetTimer);
+        setText(copyValidBtn, copied ? `Copied ${identifiers.length} Valid ID${identifiers.length === 1 ? "" : "s"}` : "Copy failed");
+        copyResetTimer = setTimeout(() => {
+          copyValidBtn.replaceChildren(document.createTextNode("▣ Copy Valid IDs"));
+        }, 1800);
+      }
+
+      function updateBackToTopVisibility() {
+        const shouldShow = allResults.length >= 10 && window.scrollY > 420;
+        backToTop.classList.toggle("visible", shouldShow);
+      }
+
+      function updateLineCount() {
+        const count = input.value.split(/\r?\n/).filter(line => line.trim() && line.replace(/["'`“”‘’\s,]/g, "") !== "").length;
+        setText(document.getElementById("lineCount"), `${count} non-blank line${count === 1 ? "" : "s"}`);
+      }
+
+      document.getElementById("analyzeBtn").addEventListener("click", analyseInput);
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        input.value = "";
+        allResults = [];
+        activeFilter = "all";
+        problemsOnly.checked = false;
+        emptyNotice.classList.add("hidden");
+        updateLineCount();
+        renderResults();
+        input.focus();
+      });
+      document.getElementById("validSamplesBtn").addEventListener("click", () => {
+        input.value = VALID_SAMPLES;
+        updateLineCount();
+        analyseInput();
+      });
+      document.getElementById("trickySamplesBtn").addEventListener("click", () => {
+        input.value = TRICKY_SAMPLES;
+        updateLineCount();
+        analyseInput();
+      });
+      problemsOnly.addEventListener("change", () => {
+        activeFilter = problemsOnly.checked ? "problems" : "all";
+        renderResults();
+      });
+      document.querySelectorAll(".stat-button").forEach(button => {
+        button.addEventListener("click", () => {
+          activeFilter = button.dataset.filter;
+          problemsOnly.checked = activeFilter === "problems";
+          renderResults();
+        });
+      });
+      exportBtn.addEventListener("click", exportCSV);
+      copyValidBtn.addEventListener("click", copyValidIDs);
+      backToTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+      window.addEventListener("scroll", updateBackToTopVisibility, { passive: true });
+      input.addEventListener("input", () => {
+        emptyNotice.classList.add("hidden");
+        updateLineCount();
+      });
+      input.addEventListener("keydown", event => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          analyseInput();
+        }
+      });
+
+      updateLineCount();
+      renderResults();
+    })();
+  </script>
+</body>
+</html>
